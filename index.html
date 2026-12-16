@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAKE 10 — 数字パズル</title>
+<style>
+  :root{--ink:#172033;--paper:#f7f5ef;--card:#fff;--blue:#2563eb;--blue2:#dbeafe;--orange:#f97316;--line:#d7dce5;--muted:#64748b;--bad:#dc2626;--good:#15803d}
+  *{box-sizing:border-box} body{margin:0;background:linear-gradient(135deg,#eef5ff,#f7f5ef 45%,#fff4e7);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+  button{font:inherit;color:inherit} .app{max-width:1180px;margin:auto;padding:clamp(16px,3vw,38px)}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}.brand{display:flex;align-items:center;gap:13px}.logo{width:48px;height:48px;border-radius:14px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:900;font-size:18px;box-shadow:0 7px 0 #94a3b8}.brand h1{font-size:clamp(24px,4vw,34px);letter-spacing:-1px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:14px}.header-actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end}.button{border:0;border-radius:11px;padding:11px 15px;cursor:pointer;background:var(--ink);color:#fff;font-weight:800;box-shadow:0 3px 0 #64748b}.button:active{transform:translateY(2px);box-shadow:0 1px 0 #64748b}.button.secondary{background:#fff;color:#334155;border:1px solid var(--line);box-shadow:none}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:20px}.board,.palette{background:rgba(255,255,255,.86);border:1px solid rgba(255,255,255,.9);border-radius:22px;box-shadow:0 16px 45px rgba(31,41,55,.10)}.board{padding:clamp(17px,3vw,30px)}
+  .eyebrow{color:var(--blue);font-size:12px;font-weight:900;letter-spacing:.13em}.board h2{font-size:22px;margin:4px 0 6px}.hint{font-size:14px;color:var(--muted);margin:0 0 18px}.number-bank{min-height:96px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px;border:2px dashed #bfdbfe;background:#f8fbff;border-radius:16px}.bank-label{width:100%;font-size:12px;font-weight:800;color:#475569;margin-bottom:-6px}
+  .number-tile,.token{user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab}.number-tile{min-width:58px;height:58px;padding:0 10px;border:0;border-radius:14px;background:var(--blue);color:#fff;font-size:24px;font-weight:900;box-shadow:0 5px 0 #1d4ed8;display:grid;place-items:center;position:relative}.number-tile:active,.token:active{cursor:grabbing}.number-tile.selected,.tool.selected{outline:4px solid #fbbf24;outline-offset:3px}.number-tile.result{background:#7c3aed;box-shadow:0 5px 0 #5b21b6}.empty-bank{color:var(--muted);font-size:14px;padding:8px}
+  .custom-panel{display:none;margin:0 0 18px;padding:14px;border:1px solid #bfdbfe;background:#eff6ff;border-radius:15px}.custom-panel.show{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.custom-panel label{font-size:13px;font-weight:800;color:#1e3a8a}.digit-inputs{display:flex;gap:7px}.digit-inputs input{width:43px;height:43px;border:2px solid #93c5fd;border-radius:10px;text-align:center;font:900 20px system-ui;color:#1e3a8a;background:#fff}.custom-panel .button{padding:9px 13px}.solver-result{display:none;width:100%;padding:11px 13px;background:#fff;border-radius:10px;color:#1e3a8a;font-weight:800;line-height:1.5}.solver-result.show{display:block}.solver-result code{font:900 17px ui-monospace,SFMono-Regular,Consolas,monospace;word-break:break-word}.expression-area{margin-top:25px}.expression-title{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.expression-title h3{margin:0;font-size:17px}.expression-title span{font-size:12px;color:var(--muted)}.slots{display:grid;grid-template-columns:repeat(11,minmax(46px,1fr));gap:7px;margin-top:10px}.slot{height:72px;min-width:0;border:2px dashed var(--line);border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;position:relative;transition:.15s}.slot.drop-hover,.number-bank.drop-hover{border-color:var(--blue);background:var(--blue2);transform:translateY(-2px)}.slot small{color:#a0aec0;font-weight:800}.token{height:100%;width:100%;border:0;border-radius:10px;background:#eff6ff;color:#1e3a8a;font-size:23px;font-weight:900;display:grid;place-items:center;position:relative}.token.operator{background:#fff7ed;color:#9a3412}.token.paren{background:#f5f3ff;color:#5b21b6}.token.factorial{background:#fef2f2;color:#991b1b}.token.number{background:#e0f2fe;color:#0c4a6e}.rootmark{font-size:15px;position:absolute;top:5px;left:6px}.exponent-drop{position:absolute;right:-5px;top:-6px;width:26px;height:26px;border:2px dashed #7dd3fc;background:#fff;border-radius:7px;font-size:11px;z-index:2;display:grid;place-items:center;color:#0369a1}.exponent-drop.filled{border-style:solid;background:#cffafe;font-size:12px;font-weight:900}.exponent-drop.drop-hover{outline:3px solid var(--blue)}.slot:has(.token.number){overflow:visible}
+  .actions{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:17px}.message{font-size:14px;font-weight:700;min-height:20px}.message.info{color:#334155}.message.error{color:var(--bad)}.message.success{color:var(--good)}.clear{background:#fff;color:#334155;border:1px solid var(--line);box-shadow:none}.evaluate{background:var(--orange);box-shadow:0 3px 0 #c2410c}.evaluate:active{box-shadow:0 1px 0 #c2410c}
+  .palette{padding:18px;height:max-content;position:sticky;top:15px}.palette h2{font-size:17px;margin:0 0 5px}.palette p{font-size:12px;color:var(--muted);margin:0 0 12px}.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tool{border:1px solid #cbd5e1;background:#fff;border-radius:11px;height:51px;font-size:21px;font-weight:900;cursor:grab;touch-action:none;box-shadow:0 3px 0 #cbd5e1}.tool:active{cursor:grabbing;transform:translateY(2px);box-shadow:0 1px 0 #cbd5e1}.legend{border-top:1px solid var(--line);margin-top:15px;padding-top:12px;font-size:12px;color:#475569;line-height:1.55}.legend b{color:var(--ink)}
+  .win{display:none;margin-top:18px;border-radius:14px;background:#dcfce7;color:#14532d;padding:14px;font-weight:800}.win.show{display:block}.drag-ghost{position:fixed;z-index:99;pointer-events:none;opacity:.86;transform:translate(-50%,-50%) rotate(-4deg);box-shadow:0 12px 24px #64748b;border-radius:11px;padding:9px 15px;background:#172033;color:white;font-weight:900;font-size:19px}
+  @media(max-width:760px){.layout{grid-template-columns:1fr}.palette{position:static;order:-1}.tools{grid-template-columns:repeat(9,1fr)}.tool{height:45px}.slots{grid-template-columns:repeat(6,1fr)}.slot{height:64px}.app{padding:16px}header{align-items:flex-start}.brand p{display:none}}
+  @media(max-width:470px){.tools{grid-template-columns:repeat(5,1fr)}.slots{grid-template-columns:repeat(4,1fr)}.number-tile{min-width:49px;height:49px;font-size:20px}.actions{align-items:stretch;flex-wrap:wrap}.message{width:100%;order:3}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header><div class="brand"><div class="logo">10</div><div><h1>MAKE 10</h1><p>4つの数字を使い切り、最後に 10 だけを残そう。</p></div></div><div class="header-actions"><button class="button secondary" id="customPuzzle">自分で数字を決める</button><button class="button secondary" id="solverMode">ツールに解かせる</button><button class="button" id="newPuzzle">ランダム問題</button></div></header>
+  <div class="layout"><section class="board" aria-label="ゲーム盤面">
+    <div class="eyebrow">NUMBER PLATE PUZZLE</div><h2>10を作れ！</h2><p class="hint">数字を下の枠へドラッグ。演算子は何度でも使えます。</p>
+    <div class="custom-panel" id="customPanel"><label for="digit1">4つの一桁数字を入力</label><div class="digit-inputs"><input id="digit1" inputmode="numeric" maxlength="1" value="2" aria-label="1つ目の数字"><input inputmode="numeric" maxlength="1" value="3" aria-label="2つ目の数字"><input inputmode="numeric" maxlength="1" value="4" aria-label="3つ目の数字"><input inputmode="numeric" maxlength="1" value="5" aria-label="4つ目の数字"></div><button class="button" id="startCustom">この数字で遊ぶ</button><button class="button secondary" id="solveCustom">ツールに解かせる</button><div class="solver-result" id="solverResult" aria-live="polite"></div></div>
+    <div class="number-bank" id="numberBank" aria-label="使用可能な数字"><div class="bank-label">使用可能な数字（式へ置くと予約されます）</div></div>
+    <section class="expression-area"><div class="expression-title"><h3>計算式</h3><span>完成したら「計算する」を押そう</span></div><div class="slots" id="slots" aria-label="計算式の枠"></div>
+      <div class="actions"><button class="button clear" id="clearExpression">式を戻す</button><button class="button clear" id="resetPuzzle">最初からやり直す</button><div class="message info" id="message" aria-live="polite">数字または記号を選び、置きたい枠をタップしても操作できます。</div><button class="button evaluate" id="evaluate">計算する</button></div>
+    </section><div class="win" id="win"></div>
+  </section>
+  <aside class="palette" aria-label="演算子パレット"><h2>演算子</h2><p>ドラッグして式の枠へ。消費されません。</p><div class="tools" id="tools"></div><div class="legend"><b>特殊な置き方</b><br>√ を数字の上へ重ねると根号が付きます。数字の右上の小枠へ別の数字を置くと累乗です。<br><br>式の数字をタップすると、使用可能な数字へ戻せます。</div></aside>
+  </div>
+</main>
+<script>
+(() => {
+  const TOOL_LIST = [['+','+'],['−','-'],['×','*'],['÷','/'],['(', '('],[')',')'],['!','!'],['√','sqrt'],['^','^']];
+  const ADVANCED_PUZZLES = [[2,2,4,9],[1,2,3,8],[1,1,1,3],[2,3,5,9],[5,6,7,9]];
+  const MAX_ABS = 1000000000000n;
+  let numbers=[], slots=Array(11).fill(null), selected=null, nextId=1, drag=null, initialDigits=[2,3,4,5];
+  const $=s=>document.querySelector(s), bank=$('#numberBank'), slotsEl=$('#slots'), toolsEl=$('#tools'), message=$('#message'), win=$('#win');
+  const gcd=(a,b)=>{a=a<0n?-a:a;b=b<0n?-b:b;while(b){[a,b]=[b,a%b]}return a||1n};
+  function rat(n,d=1n){if(d===0n)throw Error('0では割れません。');if(d<0n){n=-n;d=-d}const g=gcd(n,d);n/=g;d/=g;if(n<0n)throw Error('マイナスの結果は使えません。');if(n>MAX_ABS||d>MAX_ABS)throw Error('数が大きくなりすぎました。');return {n,d}}
+  function add(a,b){return rat(a.n*b.d+b.n*a.d,a.d*b.d)} function sub(a,b){return rat(a.n*b.d-b.n*a.d,a.d*b.d)} function mul(a,b){return rat(a.n*b.n,a.d*b.d)} function div(a,b){return rat(a.n*b.d,a.d*b.n)}
+  function isInt(a){return a.d===1n} function display(a){return a.d===1n?String(a.n):`${a.n}/${a.d}`}
+  function pow(a,b){if(!isInt(b)||b.n>9n)throw Error('累乗の指数は0〜9の整数にしてください。');if(b.n===0n)return rat(1n);return rat(a.n**b.n,a.d**b.n)}
+  function sqrt(a){const root=n=>{if(n<0n)return null;let x=n;let y=(x+1n)/2n;while(y<x){x=y;y=(x+n/x)/2n}return x*x===n?x:null};const n=root(a.n),d=root(a.d);if(n===null||d===null)throw Error('根号は、平方根が整数または分数になる数だけに使えます。');return rat(n,d)}
+  function factorial(a){if(!isInt(a)||a.n>10n)throw Error('階乗は0〜10の整数だけに使えます。');let out=1n;for(let i=2n;i<=a.n;i++)out*=i;return rat(out)}
+  function available(){const used=new Set();slots.forEach(t=>{if(t?.kind==='number'){used.add(t.id);if(t.expId)used.add(t.expId)}});return numbers.filter(n=>!used.has(n.id))}
+  function numberById(id){return numbers.find(n=>n.id===id)}
+  function setMessage(text,type='info'){message.textContent=text;message.className='message '+type}
+  function render(){
+    bank.innerHTML='<div class="bank-label">使用可能な数字（式へ置くと予約されます）</div>';
+    const av=available(); if(!av.length)bank.insertAdjacentHTML('beforeend','<div class="empty-bank">すべて式で予約中</div>');
+    av.forEach(n=>{const el=document.createElement('button');el.className='number-tile '+(n.result?'result':'');el.dataset.source='number';el.dataset.id=n.id;el.textContent=display(n.value);el.title='ドラッグ、または選択して式の枠へ';bank.append(el)});
+    slotsEl.innerHTML='';slots.forEach((token,i)=>{const el=document.createElement('div');el.className='slot';el.dataset.slot=i;if(!token)el.innerHTML='<small>＋</small>';else el.append(makeToken(token,i));slotsEl.append(el)});
+    toolsEl.innerHTML='';TOOL_LIST.forEach(([label,val])=>{const b=document.createElement('button');b.className='tool';b.dataset.source='tool';b.dataset.tool=val;b.textContent=label;b.title='式の枠へドラッグ';toolsEl.append(b)});
+    if(selected){const q=selected.type==='number'?`.number-tile[data-id="${selected.id}"]`:`.tool[data-tool="${selected.tool}"]`;document.querySelector(q)?.classList.add('selected')}
+    const only=numbers.length===1 && numbers[0].value.n===10n && numbers[0].value.d===1n;win.className='win '+(only?'show':'');win.textContent=only?'クリア！ 最後に 10 だけを残せました。新しい問題でもう一度遊べます。':'';
+  }
+  function makeToken(t,index){const el=document.createElement('button');el.className='token '+(t.kind==='number'?'number':t.kind==='op'?'operator':t.kind);el.dataset.tokenSlot=index;el.textContent=t.kind==='number'?display(numberById(t.id).value):t.value;if(t.kind==='number'){
+      if(t.roots) {const r=document.createElement('span');r.className='rootmark';r.textContent='√'.repeat(t.roots);el.append(r)}
+      const exp=document.createElement('div');exp.className='exponent-drop'+(t.expId?' filled':'');exp.dataset.expSlot=index;exp.textContent=t.expId?display(numberById(t.expId).value):'^';exp.title='ここへ数字を置くと累乗';el.append(exp);
+    } return el;
+  }
+  function clear(){slots=Array(11).fill(null);selected=null;setMessage('式を戻しました。数字はすべて使用可能です。');render()}
+  function tokenForTool(tool){if(tool==='sqrt')return null;if(tool==='('||tool===')')return {kind:'paren',value:tool};if(tool==='!')return {kind:'factorial',value:'!'};return {kind:'op',value:tool}}
+  function place(source, target){
+    if(target.type==='bank'){ if(source.type==='slot'){const t=slots[source.slot];if(t?.kind==='number'){slots[source.slot]=null;setMessage('数字を使用可能な場所へ戻しました。');render()} } return; }
+    if(target.type==='exp'){
+      const base=slots[target.slot]; if(!base||base.kind!=='number'){setMessage('累乗の小枠は数字の枠にあります。','error');return} if(source.type!=='number'){setMessage('累乗の小枠には数字だけを置けます。','error');return} if(base.id===source.id){setMessage('同じ数字を底と指数には使えません。','error');return} base.expId=source.id;setMessage('指数を置きました。');render();return;
+    }
+    const index=target.slot;
+    if(source.type==='number'){ if(slots[index]?.kind==='number'&&slots[index].id===source.id)return; slots[index]={kind:'number',id:source.id,roots:0,expId:null}; }
+    else if(source.type==='tool'){
+      if(source.tool==='sqrt'){
+        const base=slots[index];if(!base||base.kind!=='number'){setMessage('√ は、数字が入っている枠の上へ置いてください。','error');return}base.roots=(base.roots||0)+1;setMessage('根号を付けました。');render();return;
+      } slots[index]=tokenForTool(source.tool);
+    } else if(source.type==='slot'){
+      if(source.slot===index)return;const moving=slots[source.slot];slots[source.slot]=slots[index];slots[index]=moving;
+    } selected=null;setMessage('置きました。式が完成したら「計算する」を押してください。');render();
+  }
+  function buildExpression(){
+    const last=slots.map((t,i)=>t?i:-1).filter(i=>i>=0).at(-1);if(last===undefined)throw Error('式を作ってください。');
+    const used=new Set(), tokens=[];let changed=false;
+    for(let i=0;i<=last;i++){const t=slots[i];if(!t)throw Error('式の途中に空き枠があります。');if(t.kind==='number'){let v=numberById(t.id)?.value;if(!v)throw Error('数字が見つかりません。');used.add(t.id);for(let k=0;k<(t.roots||0);k++){v=sqrt(v);changed=true}if(t.expId){const e=numberById(t.expId)?.value;if(!e)throw Error('指数が見つかりません。');used.add(t.expId);v=pow(v,e);changed=true}tokens.push({type:'number',v})}else{tokens.push({type:'op',v:t.value});if(t.value!=='('&&t.value!==')')changed=true}}
+    if(!changed)throw Error('計算記号を1つ以上使ってください。');return {tokens,used};
+  }
+  function evaluateTokens(tokens){
+    const out=[], ops=[], prec={'!':5,'^':4,'*':3,'/':3,'+':2,'-':2};const right={'^':true};let expect=true;
+    for(const t of tokens){if(t.type==='number'){if(!expect)throw Error('数字の間には演算子が必要です。');out.push(t);expect=false;continue}const op=t.v;if(op==='('){if(!expect)throw Error('開き括弧の前に演算子が必要です。');ops.push(op);continue}if(op===')'){if(expect)throw Error('括弧の中の式が不完全です。');while(ops.length&&ops.at(-1)!=='(')out.push({type:'op',v:ops.pop()});if(ops.pop()!=='(')throw Error('括弧の対応が合いません。');expect=false;continue}if(op==='!'){if(expect)throw Error('! の前に数字が必要です。');out.push({type:'op',v:op});continue}if(expect)throw Error('演算子の位置が正しくありません。');while(ops.length&&ops.at(-1)!=='('&&(right[op]?prec[op]<prec[ops.at(-1)]:prec[op]<=prec[ops.at(-1)]))out.push({type:'op',v:ops.pop()});ops.push(op);expect=true}
+    if(expect)throw Error('式の最後に数字が必要です。');while(ops.length){const x=ops.pop();if(x==='(')throw Error('括弧の対応が合いません。');out.push({type:'op',v:x})}
+    const st=[];for(const t of out){if(t.type==='number')st.push(t.v);else if(t.v==='!'){if(!st.length)throw Error('式が不完全です。');st.push(factorial(st.pop()))}else{const b=st.pop(),a=st.pop();if(!a||!b)throw Error('式が不完全です。');st.push(({'+':add,'-':sub,'*':mul,'/':div,'^':pow}[t.v])(a,b))}}if(st.length!==1)throw Error('式を確認してください。');return st[0]
+  }
+  function doEvaluate(){try{const {tokens,used}=buildExpression();const result=evaluateTokens(tokens);numbers=numbers.filter(n=>!used.has(n.id));numbers.push({id:nextId++,value:result,result:true});slots=Array(11).fill(null);selected=null;setMessage(`${display(result)} を追加しました。使った数字は消費されました。`,'success');render()}catch(e){setMessage(e.message||'計算できません。','error')}}
+  function loadPuzzle(digits,notice){initialDigits=[...digits];numbers=digits.map(v=>({id:nextId++,value:rat(BigInt(v)),result:false}));slots=Array(11).fill(null);selected=null;setMessage(notice);render()}
+  function newPuzzle(){const digits=Math.random()<.45?ADVANCED_PUZZLES[Math.floor(Math.random()*ADVANCED_PUZZLES.length)]:Array.from({length:4},()=>Math.floor(Math.random()*10));loadPuzzle(digits,'新しい4つの数字です。10だけを残しましょう。')}
+  function resetPuzzle(){loadPuzzle(initialDigits,'最初の数字に戻しました。もう一度挑戦できます。')}
+  function startCustom(){const fields=[...document.querySelectorAll('.digit-inputs input')],digits=fields.map(x=>x.value.trim());if(digits.some(x=>!/^\d$/.test(x))){setMessage('0〜9の一桁数字を4つ入力してください。','error');return}loadPuzzle(digits.map(Number),'自分で決めた数字でスタートしました。');$('#customPanel').classList.remove('show')}
+  function customDigits(){const digits=[...document.querySelectorAll('.digit-inputs input')].map(x=>x.value.trim());if(digits.some(x=>!/^\d$/.test(x))){setMessage('0〜9の一桁数字を4つ入力してください。','error');return null}return digits.map(Number)}
+  function solveDigits(digits,allowSpecial=true){
+    let searched=0,limited=false;const seen=new Set(),key=items=>items.map(x=>String(x.v.n)+'/'+String(x.v.d)).sort().join(',');
+    const attempt=fn=>{try{return fn()}catch{return null}};
+    function dfs(items){
+      if(++searched>30000){limited=true;return null}
+      const state=key(items);if(seen.has(state))return null;seen.add(state);
+      if(items.length===1)return items[0].v.n===10n&&items[0].v.d===1n?items[0].expr:null;
+      for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
+        const a=items[i],b=items[j],rest=items.filter((_,n)=>n!==i&&n!==j),candidates=[];
+        const plus=attempt(()=>add(a.v,b.v));if(plus)candidates.push({v:plus,expr:'('+a.expr+' + '+b.expr+')'});
+        const times=attempt(()=>mul(a.v,b.v));if(times)candidates.push({v:times,expr:'('+a.expr+' × '+b.expr+')'});
+        const minusAB=attempt(()=>sub(a.v,b.v));if(minusAB)candidates.push({v:minusAB,expr:'('+a.expr+' − '+b.expr+')'});
+        if(a.v.n!==b.v.n||a.v.d!==b.v.d){const minusBA=attempt(()=>sub(b.v,a.v));if(minusBA)candidates.push({v:minusBA,expr:'('+b.expr+' − '+a.expr+')'})}
+        const divideAB=attempt(()=>div(a.v,b.v));if(divideAB)candidates.push({v:divideAB,expr:'('+a.expr+' ÷ '+b.expr+')'});
+        if(a.v.n!==b.v.n||a.v.d!==b.v.d){const divideBA=attempt(()=>div(b.v,a.v));if(divideBA)candidates.push({v:divideBA,expr:'('+b.expr+' ÷ '+a.expr+')'})}
+        if(allowSpecial){const powerAB=attempt(()=>pow(a.v,b.v));if(powerAB)candidates.push({v:powerAB,expr:'('+a.expr+'^'+b.expr+')'});const powerBA=attempt(()=>pow(b.v,a.v));if(powerBA)candidates.push({v:powerBA,expr:'('+b.expr+'^'+a.expr+')'})}
+        for(const candidate of candidates){const answer=dfs([...rest,candidate]);if(answer)return answer}
+      }
+      if(allowSpecial)for(let i=0;i<items.length;i++){const x=items[i],variants=[],root=attempt(()=>sqrt(x.v)),fact=attempt(()=>factorial(x.v));if(root&&(root.n!==x.v.n||root.d!==x.v.d))variants.push({v:root,expr:'√('+x.expr+')'});if(fact&&(fact.n!==x.v.n||fact.d!==x.v.d))variants.push({v:fact,expr:'('+x.expr+')!'});for(const variant of variants){const next=[...items];next[i]=variant;const answer=dfs(next);if(answer)return answer}}
+      return null;
+    }
+    const answer=dfs(digits.map(n=>({v:rat(BigInt(n)),expr:String(n)})));return {answer,limited};
+  }
+  function solveCustom(){const digits=customDigits();if(!digits)return;const output=$('#solverResult');output.classList.add('show');output.textContent='探しています…';setTimeout(()=>{let solved=solveDigits(digits,false);if(!solved.answer)solved=solveDigits(digits,true);if(solved.answer){output.innerHTML='見つけた式： <code></code>';output.querySelector('code').textContent=solved.answer+' = 10'}else output.textContent=solved.limited?'この範囲では答えを見つけられませんでした。別の数字で試してください。':'このルールでは10にする式を見つけられませんでした。'},0)}
+  document.addEventListener('click',e=>{const n=e.target.closest('[data-source="number"]'),t=e.target.closest('[data-source="tool"]'),slot=e.target.closest('.slot'),token=e.target.closest('[data-token-slot]');if(n){selected={type:'number',id:Number(n.dataset.id)};render();return}if(t){selected={type:'tool',tool:t.dataset.tool};render();return}if(token&&!e.target.closest('[data-exp-slot]')){place({type:'slot',slot:Number(token.dataset.tokenSlot)},{type:'bank'});return}if(slot&&selected){const exp=e.target.closest('[data-exp-slot]');place(selected,exp?{type:'exp',slot:Number(exp.dataset.expSlot)}:{type:'slot',slot:Number(slot.dataset.slot)})}});
+  function endDrag(e){if(!drag)return;const ghost=drag.ghost;ghost.remove();document.querySelectorAll('.drop-hover').forEach(x=>x.classList.remove('drop-hover'));const hit=document.elementFromPoint(e.clientX,e.clientY);const exp=hit?.closest?.('[data-exp-slot]'),slot=hit?.closest?.('.slot'),toBank=hit?.closest?.('#numberBank');if(exp)place(drag.source,{type:'exp',slot:Number(exp.dataset.expSlot)});else if(slot)place(drag.source,{type:'slot',slot:Number(slot.dataset.slot)});else if(toBank)place(drag.source,{type:'bank'});drag=null}
+  document.addEventListener('pointerdown',e=>{const src=e.target.closest('[data-source="number"],[data-source="tool"],[data-token-slot]');if(!src||e.button!==undefined&&e.button!==0)return;let source;if(src.dataset.source==='number')source={type:'number',id:Number(src.dataset.id)};else if(src.dataset.source==='tool')source={type:'tool',tool:src.dataset.tool};else source={type:'slot',slot:Number(src.dataset.tokenSlot)};drag={source,ghost:null};src.setPointerCapture?.(e.pointerId);e.preventDefault()});
+  document.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.ghost){const g=document.createElement('div');g.className='drag-ghost';g.textContent=drag.source.type==='number'?display(numberById(drag.source.id).value):drag.source.type==='tool'?TOOL_LIST.find(x=>x[1]===drag.source.tool)?.[0]:slots[drag.source.slot]?.value||display(numberById(slots[drag.source.slot]?.id)?.value);document.body.append(g);drag.ghost=g}drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';document.querySelectorAll('.drop-hover').forEach(x=>x.classList.remove('drop-hover'));const h=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-exp-slot],.slot,#numberBank');h?.classList.add('drop-hover')});document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
+  $('#clearExpression').onclick=clear;$('#evaluate').onclick=doEvaluate;$('#newPuzzle').onclick=newPuzzle;$('#resetPuzzle').onclick=resetPuzzle;$('#customPuzzle').onclick=()=>$('#customPanel').classList.toggle('show');$('#solverMode').onclick=()=>{$('#customPanel').classList.add('show');$('#digit1').focus()};$('#startCustom').onclick=startCustom;$('#solveCustom').onclick=solveCustom;
+  loadPuzzle(initialDigits,'数字または記号を選び、置きたい枠をタップしても操作できます。');
+})();
+</script>
+</body>
+</html>
